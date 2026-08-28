@@ -144,9 +144,12 @@ final class Execution
         $start = microtime(true);
         $end = $start + ($timeout / 1_000);
 
-        while (microtime(true) < $end) {
+        while (($remaining = (int) ceil(($end - microtime(true)) * 1_000)) >= 1) {
             try {
-                return Playwright::usingTimeout(1_000, $callback);
+                // Give the attempt the remaining window, not a hardcoded 1s: an operation
+                // slower than 1s can then succeed on its first try instead of burning the
+                // whole window on doomed, side-effect-repeating attempts (pestphp/pest#1755).
+                return Playwright::usingTimeout($remaining, $callback);
             } catch (ExpectationFailedException) {
                 //
             }
